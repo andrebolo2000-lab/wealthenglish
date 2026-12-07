@@ -23,6 +23,9 @@
 :root{color-scheme:light dark;--bg:light-dark(#FBD9C8,#250909);--panel:light-dark(#FFF3EC,#381515);--ink:light-dark(#250909,#FBD9C8);--soft:light-dark(#6d3d34,#d6a894);--line:light-dark(#e6b29b,#5b2b23);--btn:light-dark(#250909,#FBD9C8);--btnink:light-dark(#FBD9C8,#250909);--lock:light-dark(#ecc4b1,#4a221d);--ok:light-dark(#17633f,#86d9ab);--okbg:light-dark(#d7efe0,#14382a);--bad:light-dark(#9e2018,#ff9f93);--badbg:light-dark(#fadcd6,#4b1915)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+html{-webkit-text-size-adjust:100%}
 html,body{background:var(--bg)}
 body{color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;margin:0}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -265,7 +268,7 @@ function push(){clearTimeout(pushT);if(!dbRef||!dirty)return;dirty=false;dbRef.s
 function showSync(){const el=$("#sync");if(el)el.textContent=sync==="ok"?"Progressi salvati sul tuo account: li ritrovi anche dal telefono.":sync==="err"?"Salvataggio online non riuscito, riprovo alla prossima risposta. Su questo dispositivo i progressi restano.":"Progressi salvati su questo dispositivo."}
 addEventListener("pagehide",()=>{snapLesson();save();push()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){snapLesson();save();push()}});
-function snapLesson(){if(!L||L.ended){S.cur=null;return}S.cur={ui:L.ui,idx:L.idx,wrong:L.wrong,total:L.total,again:[...L.again],q:L.queue.map(e=>({t:e.type,en:e.w.en,se:e.se||null,si:e.si||null}))}}
+function snapLesson(){if(!L||L.ended){S.cur=null;return}S.cur={ui:L.ui,idx:Math.min(L.queue.length-1,L.idx+(C&&C.checked&&C.ex===L.queue[L.idx]?1:0)),wrong:L.wrong,total:L.total,again:[...L.again],q:L.queue.map(e=>({t:e.type,en:e.w.en,se:e.se||null,si:e.si||null}))}}
 function resume(){
   const c=S.cur;if(!c)return;const by={};ALL.forEach(w=>by[w.en]=w);
   const pool=c.ui<0?unlockedWords():ALL.filter(w=>w.u===c.ui);
@@ -423,7 +426,7 @@ $("#lbody").addEventListener("click",e=>{
     if(C.left&&C.right){
       const a=C.left,b=C.right;C.left=C.right=null;
       if(a.dataset.l===b.dataset.r){[a,b].forEach(x=>{x.classList.remove("sel");x.classList.add("good")});setTimeout(()=>[a,b].forEach(x=>x.classList.add("gone")),350);C.matched++;
-        if(C.matched===C.pairs.length){C.checked=true;C.pairs.forEach(p=>grade(p,!C.miss.has(p.en)));L.idx++;snapLesson();L.idx--;save();setFoot("ok",C.miss.size?"Fatto<small>Le coppie sbagliate torneranno nel ripasso.</small>":"Perfetto","Continua")}}
+        if(C.matched===C.pairs.length){C.checked=true;C.pairs.forEach(p=>grade(p,!C.miss.has(p.en)));snapLesson();save();setFoot("ok",C.miss.size?"Fatto<small>Le coppie sbagliate torneranno nel ripasso.</small>":"Perfetto","Continua")}}
       else{C.miss.add(a.dataset.l);[a,b].forEach(x=>{x.classList.remove("sel");x.classList.add("wrong")});setTimeout(()=>[a,b].forEach(x=>x.classList.remove("wrong")),500)}
     }
   }
@@ -442,7 +445,7 @@ function check(){
   const sayBtn=`<button class="say" data-sayf="${esc(full)}" aria-label="Ascolta la frase" style="display:inline-grid;width:36px;height:36px;vertical-align:middle;margin-left:8px">${SPK}</button>`;
   if(ok)setFoot("ok",`Esatto${note?`<small>${note}</small>`:`<small>${esc(full)}${canSpeak()?sayBtn:""}</small>`}`,"Continua");
   else{L.wrong++;if(!L.again.has(L.idx)){L.again.add(L.queue.length);L.queue.push(Object.assign({},ex))}setFoot("bad",`Soluzione<small>${esc(ex.type==="build"?C.ans:ex.type.startsWith("mc_en")?w.it:w.en)}${canSpeak()?sayBtn:""}</small>`,"Continua")}
-  L.idx++;snapLesson();L.idx--;save();
+  snapLesson();save();
 }
 $("#foot").addEventListener("click",e=>{const s=e.target.closest("[data-sayf]");if(s)speak(s.dataset.sayf)});
 $("#fbtn").addEventListener("click",()=>{
